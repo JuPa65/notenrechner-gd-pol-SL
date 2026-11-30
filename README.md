@@ -16,6 +16,12 @@ Der Rechner steht zusätzlich als HTML-Lernmodul in ILIAS bereit: https://fhoed.
 
 Das fertige Paket zum Hochladen liegt unter `ilias/Notenrechner_ILIAS-Lernmodul.zip` (in ILIAS als „Lernmodul HTML“ anlegen, ZIP im Dateiverzeichnis hochladen und entpacken, Startdatei `index.html`). Die ILIAS-Fassung arbeitet ohne Service Worker; Rechnung, Datenschutz und Export sind identisch.
 
+Nach jeder Änderung an `index.html`, `app.js` oder `vendor/docx.umd.js` das Paket neu bauen (im Projektordner):
+
+```
+python werkzeuge/ilias_paket_bauen.py
+```
+
 ## Funktionen
 
 - Grundstudium, Hauptstudium I und II mit Studienziel-Prüfung nach § 13

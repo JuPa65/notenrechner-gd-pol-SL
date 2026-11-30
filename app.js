@@ -175,7 +175,7 @@ function sectionPanel(sec){
   return `<section class="card"><h2>${d.title}</h2><p class="intro">${d.intro}</p>
   ${d.groups.map(g=>`<h3 class="grp">${g.name}</h3><div class="rows">${g.items.map(i=>`
     <div class="row"><div class="lbl"><b>${i.l}</b><small>${i.s}</small></div>
-    <input id="in-${i.id}" data-id="${i.id}" inputmode="numeric" maxlength="2" placeholder="--" aria-label="${i.l} Punkte" aria-describedby="er-${i.id}">
+    <span class="comb"><input id="in-${i.id}" data-id="${i.id}" inputmode="numeric" maxlength="2" placeholder="--" aria-label="${i.l} Punkte" aria-describedby="er-${i.id}"></span>
     <span class="chip" id="ch-${i.id}">offen</span>
     <small class="ferr" id="er-${i.id}" hidden>Bitte nur ganze Punkte von 00 bis 15 eintragen. Bis dahin zählt dieses Feld nicht mit.</small></div>`).join("")}</div>`).join("")}
   <div id="res-${sec}"></div></section>`;

@@ -103,14 +103,19 @@ header.top p{margin:6px 0 0;color:var(--muted);max-width:62ch}
 .row .lbl{min-width:0}
 .row .lbl b{font-weight:600;display:block}
 .row .lbl small{color:var(--muted);font-size:.86rem}
-.row input{width:3.4rem;height:2.75rem;font:600 1.4rem/1 var(--display);font-variant-numeric:tabular-nums;color:var(--fg);
-  padding:0 0 0 .52rem;letter-spacing:.98rem;text-align:left;border:1.5px solid var(--accent);border-radius:2px;
-  background:linear-gradient(90deg,transparent calc(50% - .5px),var(--accent) calc(50% - .5px),var(--accent) calc(50% + .5px),transparent calc(50% + .5px)) var(--surface2);caret-color:var(--accent-2)}
+/* Kammfeld: Rahmen und Trennstrich sitzen auf der Huelle .comb. Das Feld darin ist breiter als die
+   Huelle, weil der Zeichenabstand auch hinter der zweiten Ziffer zaehlt. Waere das Feld nur so breit
+   wie die Huelle, schoebe der Browser beim Tippen der zweiten Ziffer die erste aus dem Bild. */
+.row .comb{display:block;width:3.4rem;height:2.75rem;overflow:hidden;overflow:clip;border:1.5px solid var(--accent);border-radius:2px;
+  background:linear-gradient(90deg,transparent calc(50% - .5px),var(--accent) calc(50% - .5px),var(--accent) calc(50% + .5px),transparent calc(50% + .5px)) var(--surface2)}
+.row .comb:focus-within{background-color:var(--surface);outline:3px solid var(--accent-2);outline-offset:2px}
+.row .comb:has(input.err){border-color:var(--bad);background-color:var(--bad-soft)}
+.row input{width:5rem;height:100%;font:600 1.4rem/1 var(--display);font-variant-numeric:tabular-nums;color:var(--fg);
+  padding:0 0 0 .52rem;margin:0;letter-spacing:.98rem;text-align:left;border:0;border-radius:0;background:transparent;caret-color:var(--accent-2)}
+.row input:focus,.row input:focus-visible{outline:none}
 .row input::placeholder{color:var(--muted);opacity:1}
 .ferr{grid-column:1 / -1;color:var(--bad);font-size:.88rem;font-weight:600;margin-top:-4px}
 .grp{margin-top:16px}
-.row input:focus{background-color:var(--surface)}
-.row input.err{border-color:var(--bad);background-color:var(--bad-soft)}
 .chip{font-size:.9rem;font-weight:600;color:var(--muted);padding-left:10px;border-left:4px solid var(--line2);line-height:1.6}
 .chip[data-g="1"]{color:var(--g1);border-color:var(--g1)} .chip[data-g="2"]{color:var(--g2);border-color:var(--g2)} .chip[data-g="3"]{color:var(--g3);border-color:var(--g3)}
 .chip[data-g="4"]{color:var(--g4);border-color:var(--g4)} .chip[data-g="5"]{color:var(--g5);border-color:var(--g5)} .chip[data-g="6"]{color:var(--g6);border-color:var(--g6)}

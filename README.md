@@ -29,6 +29,7 @@ python werkzeuge/ilias_paket_bauen.py
 - Laufbahnprüfung mit Bestehensregeln nach §§ 21, 25, 27
 - Abschlussnote: Vornote 20 %, Diplomarbeit 10 %, schriftlich 40 %, mündlich 30 %
 - Kaufmännische Rundung auf zwei Stellen (§ 28 II), Notengrenzen nach § 29 II
+- Zielrechner: aus der Zielnote ein gleicher Mindestschnitt für jeden noch offenen Studienabschnitt; Wunschschnitte je Abschnitt änderbar, die übrigen werden ausgeglichen; je Abschnitt steht, wie viele Punkte in den offenen Arbeiten nötig sind (bewusst ohne Anzeige, wie viel ein Punkt je Klausur bringt)
 - Export als PDF-Bericht (Noten je Studienabschnitt, Rechenwege, Studienziele, Vornote, Laufbahnprüfung, Abschlussnote, Erläuterungen) oder als Word-Datei
 
 ## Datenschutz

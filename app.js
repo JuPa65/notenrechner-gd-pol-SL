@@ -77,6 +77,9 @@ function loadState(raw){
   o.demo=d.demo===true; if(d.tab==="ng")o.tab="ov"; else if(TABKEYS.includes(d.tab))o.tab=d.tab;
   const t=Number(d.target); if(Number.isFinite(t)&&t>=0&&t<=15)o.target=t;
   if(d.theme==="light"||d.theme==="dark")o.theme=d.theme;
+  if(d.wish&&typeof d.wish==="object"&&!Array.isArray(d.wish)){const w={};
+    for(const k of ["gs","hs1","hs2","da","sp","mp"]){const n=d.wish[k];if(typeof n==="number"&&Number.isFinite(n)&&n>=0&&n<=15)w[k]=n;}
+    if(Object.keys(w).length)o.wish=w;}
   o.name=cleanText(d.name); o.jg=cleanText(d.jg); if(typeof d.helpOpen==="boolean")o.helpOpen=d.helpOpen; if(typeof d.hintsOpen==="boolean")o.hintsOpen=d.hintsOpen;
   return o;
 }
@@ -338,42 +341,80 @@ function renderAB(R){
     document.getElementById("ex-doc").onclick=()=>{S.name=cleanText(nm.value.trim());S.jg=cleanText(jg.value.trim());save();exportDOCX();};
   }
   const tg=document.getElementById("tgt");
+  /* Neue Zielnote: Wunschschnitte wieder gleichmaessig verteilen */
   tg.onchange=()=>{const raw=tg.value.trim().replace(",","."),n=Number(raw),te=document.getElementById("tgt-err");
-    if(raw!==""&&Number.isFinite(n)&&n>=0&&n<=15){S.target=n;save();update();}
+    if(raw!==""&&Number.isFinite(n)&&n>=0&&n<=15){S.target=n;delete S.wish;save();update();}
     else{tg.classList.add("err");tg.setAttribute("aria-invalid","true");te.hidden=false;}};
-  document.querySelectorAll("[data-tg]").forEach(b=>b.onclick=()=>{S.target=Number(b.dataset.tg);save();update();});
+  document.querySelectorAll("[data-tg]").forEach(b=>b.onclick=()=>{S.target=Number(b.dataset.tg);delete S.wish;save();update();});
+  document.querySelectorAll(".zw").forEach(inp=>inp.onchange=()=>{
+    const raw=inp.value.trim().replace(",","."),n=Number(raw);
+    if(raw!==""&&Number.isFinite(n)&&n>=0&&n<=15){S.wish={...(S.wish||{}),[inp.id.slice(3)]:n};save();update();}
+    else{inp.classList.add("err");inp.setAttribute("aria-invalid","true");document.getElementById("zw-err").hidden=false;}});
+  const zg=document.getElementById("zv-gleich");if(zg)zg.onclick=()=>{delete S.wish;save();update();};
 }
-/* ===== Zielrechner: offene Felder durchspielen ===== */
-const LEVERS=[
-  {ids:["m1","m2"],l:"M\u00fcndliche Pr\u00fcfung, je Fachgruppe",f:0.15},
-  {ids:["x1","x2","x3"],l:"Schriftliche Pr\u00fcfung, je Arbeit",f:0.4/3},
-  {ids:["da"],l:"Diplomarbeit",f:0.10},
-  {ids:["h21","h22"],l:"Aufsichtsarbeit HS II (\u00d73 in der Vornote)",f:0.2*3/25},
-  {ids:["h11","h12"],l:"Aufsichtsarbeit HS I (\u00d72 in der Vornote)",f:0.2*2/25},
-  {ids:["h13","h14","h15","h23","h24","h25"],l:"Weiterer Leistungsnachweis HS I oder II",f:0.2/25},
-  {ids:["gs1","gs2","gs3","gs4","gs5","gs6","gs7","gs8","gs9"],l:"Aufsichtsarbeit Grundstudium",f:0.2/25}];
-function allIds(){return ["gs","hs1","hs2","lp"].flatMap(s=>items(s).map(i=>i.id));}
-function simFinal(k){
-  const keep=S.v,v={...S.v};allIds().forEach(id=>{if(val(id)===null)v[id]=k;});
-  S.v=v;let f=null;try{f=evalAll().final;}finally{S.v=keep;}return f;
+/* ===== Zielrechner: Wunschschnitt je Studienabschnitt =====
+   Aus der Zielnote wird ein Mindestschnitt berechnet, der fuer jeden noch offenen Abschnitt gleich ist.
+   Bewusst KEINE Anzeige, wie viel ein Punkt je Klausur bringt: Das verleitet zum Minimax-Prinzip
+   (Vorgabe des Dozenten, 30.11.2026). Eingetragene Noten stehen fest. Kein Abschnitt wird unter
+   4,00 geplant, weil sonst Studienziel oder Pruefungsteil nicht bestanden waeren. */
+const ZIEL=[["gs","Grundstudium"],["hs1","Hauptstudium I"],["hs2","Hauptstudium II"],["da","Diplomarbeit"],["sp","Schriftliche Pr\u00fcfung"],["mp","M\u00fcndliche Pr\u00fcfung"]];
+const ZIEL_IDS={da:["da"],sp:["x1","x2","x3"],mp:["m1","m2"]};
+const ZIEL_MIN=4;
+function zielTeil(k){
+  const its=SECTIONS[k]?items(k).map(i=>({id:i.id,w:i.vw})):ZIEL_IDS[k].map(id=>({id,w:1}));
+  let sumW=0,doneW=0,doneSum=0,open=0;
+  its.forEach(i=>{sumW+=i.w;const v=val(i.id);if(v===null)open++;else{doneW+=i.w;doneSum+=v*i.w;}});
+  const openW=sumW-doneW;
+  return {k,n:its.length,open,sumW,doneW,doneSum,openW,
+    done:open===0?r2(doneSum/sumW):null,bisher:doneW?r2(doneSum/doneW):null,
+    min:(doneSum+ZIEL_MIN*openW)/sumW,max:(doneSum+15*openW)/sumW};
+}
+/* Schnitt, der in einem Abschnitt bei diesem Wunsch tatsaechlich herauskommt */
+function zielSchnitt(T,w){return T.done!==null?T.done:Math.min(T.max,Math.max(T.min,w));}
+/* Abschlussnote aus Abschnittsschnitten nach \u00a7 29 I (Vornote ueber die Anteile 9 / 7 / 9 von 25) */
+function zielAbschluss(Ts,av){
+  const vs=["gs","hs1","hs2"],vn=r2(vs.reduce((a,k)=>a+av[k]*Ts[k].sumW,0)/vs.reduce((a,k)=>a+Ts[k].sumW,0));
+  return r2((vn*W.vn+av.da*W.da+r2(av.sp)*W.sp+r2(av.mp)*W.mp)/100);
+}
+/* fix: selbst gesetzte Wunschschnitte, die bleiben; alle anderen offenen Abschnitte bekommen u */
+function zielMitGleich(Ts,u,fix={}){const av={};ZIEL.forEach(([k])=>av[k]=zielSchnitt(Ts[k],k in fix?fix[k]:u));return zielAbschluss(Ts,av);}
+function zielGleich(Ts,t,fix={}){for(let c=ZIEL_MIN*100;c<=1500;c++){const u=c/100;if(ge(zielMitGleich(Ts,u,fix),t))return u;}return null;}
+function zielTodo(T,w){
+  const need=(w*T.sumW-T.doneSum)/T.openW,wer=T.open===1?"der offenen Arbeit":`jeder der ${T.open} offenen Arbeiten`;
+  if(need>15+1e-9) return `<span class="flag">nicht erreichbar</span> Mit 15 Punkten in ${wer} w\u00e4ren es h\u00f6chstens ${fmt(T.max)}.`;
+  const p=Math.max(ZIEL_MIN,Math.ceil(need-1e-9));
+  return `In ${wer} mindestens <b class="num">${fmtP(p)}</b> Punkte (\u201e${gradeOfPoints(p).w}\u201c)${need<ZIEL_MIN?". Damit ist dein Wunschschnitt schon sicher.":"."}`;
 }
 function goalPlan(R,t){
-  const open=allIds().filter(id=>val(id)===null);
-  if(R.failed) return `<p style="margin:10px 0 0">Solange ein Pr\u00fcfungsteil nicht bestanden ist, wird kein Gesamtergebnis festgesetzt (\u00a7 29 IV).</p>`;
-  if(!open.length) return `<p style="margin:10px 0 0">${R.final==null?"":ge(R.final,t)?"Zielnote erreicht.":`Ziel um <span class="num">${fmt(t-R.final)}</span> Punkte verfehlt.`}</p>`;
-  let k=null;for(let p=0;p<=15;p++){const f=simFinal(p);if(f!=null&&ge(f,t)&&ge(f,3.5)){k=p;break;}}
-  const best=simFinal(15);
-  let head;
-  if(k===null) head=`<div class="status bad">Nicht mehr erreichbar<small>Selbst mit 15 Punkten in allen ${open.length} offenen Arbeiten k\u00e4me die Abschlussnote nur auf ${fmt(best)}.</small></div>`;
-  else{
-    const f=simFinal(k),below=k>0?simFinal(k-1):null;
-    head=`<div class="status ok">Du brauchst in jeder der ${open.length} noch offenen Arbeiten mindestens <span class="num">${fmtP(k)}</span> Punkte (\u201e${gradeOfPoints(k).w}\u201c)<small>Dann ergibt sich eine Abschlussnote von ${fmt(f)}${k>0&&below!=null?`, mit ${fmtP(k-1)} Punkten \u00fcberall w\u00e4ren es nur ${fmt(below)}`:""}. Schw\u00e4chere Arbeiten kannst du durch st\u00e4rkere ausgleichen, die Tabelle zeigt, wo ein Punkt am meisten bewirkt. F\u00fcr die Pr\u00fcfungsteile gelten au\u00dferdem die Mindestgrenzen (z. B. Diplomarbeit mindestens 04).</small></div>`;
+  if(R.failed) return `<p class="note">Solange ein Pr\u00fcfungsteil nicht bestanden ist, wird kein Gesamtergebnis festgesetzt (\u00a7 29 IV).</p>`;
+  const Ts={};ZIEL.forEach(([k])=>Ts[k]=zielTeil(k));
+  if(!ZIEL.some(([k])=>Ts[k].open>0)) return `<p class="note">${R.final==null?"":ge(R.final,t)?"Zielnote erreicht.":`Ziel um <span class="num">${fmt(t-R.final)}</span> Punkte verfehlt.`}</p>`;
+  const fix={};ZIEL.forEach(([k])=>{if(Ts[k].open>0&&S.wish&&typeof S.wish[k]==="number")fix[k]=S.wish[k];});
+  const frei=ZIEL.filter(([k])=>Ts[k].open>0&&!(k in fix)).length,eigene=Object.keys(fix).length;
+  const u=zielGleich(Ts,t,fix);
+  let head="";
+  if(!eigene){
+    if(u===null) head=`<div class="status bad">Zielnote ${fmt(t)} nicht mehr erreichbar<small>Selbst mit 15 Punkten in allen offenen Arbeiten k\u00e4me die Abschlussnote nur auf ${fmt(zielMitGleich(Ts,15))}.</small></div>`;
+    else head=`<div class="status ok">F\u00fcr die Zielnote ${fmt(t)} brauchst du in jedem noch offenen Abschnitt einen Schnitt von mindestens <span class="num">${fmt(u)}</span><small>Diesen Wert hat der Rechner unten als Wunschschnitt eingetragen. Du kannst jeden Wunschschnitt \u00e4ndern. Die \u00fcbrigen offenen Abschnitte gleicht der Rechner dann aus: Was du in einem Abschnitt mehr planst, brauchst du in den anderen weniger, und umgekehrt.</small></div>`;
+  }else if(frei){
+    if(u===null) head=`<div class="status bad">Mit deinen eigenen Wunschschnitten ist die Zielnote ${fmt(t)} nicht erreichbar<small>Selbst mit 15 Punkten in den \u00fcbrigen offenen Abschnitten reicht es nicht. Erh\u00f6he einen eigenen Wunschschnitt oder verteile neu.</small></div>`;
+    else head=`<div class="status ok">Mit deinen eigenen Wunschschnitten brauchst du in den \u00fcbrigen offenen Abschnitten mindestens <span class="num">${fmt(u)}</span><small>Selbst gesetzte Werte sind unten mit \u201eeigener Wert\u201c markiert und bleiben fest. Die anderen gleicht der Rechner auf die Zielnote ${fmt(t)} aus.</small></div>`;
   }
-  const rows=LEVERS.map(g=>({g,n:g.ids.filter(id=>open.includes(id)).length})).filter(x=>x.n>0)
-    .map(x=>`<tr><td>${x.g.l}</td><td class="r num">${x.n}</td><td class="r num">+${x.g.f.toFixed(3).replace(".",",")}</td></tr>`).join("");
-  return `${head}<h3 style="margin-top:14px">Wo ein Punkt am meisten bringt</h3>
-   <div class="tbl" style="margin-top:6px"><table><thead><tr><th>Noch nicht eingetragene Arbeit</th><th class="r">Wie viele fehlen noch</th><th class="r">So viel steigt die Abschlussnote pro Punkt mehr</th></tr></thead><tbody>${rows}</tbody></table></div>
-   <p class="note">Lesebeispiel: Holst du in einer m\u00fcndlichen Teilnote einen Punkt mehr, steigt deine Abschlussnote um 0,150. Ein Punkt mehr in einer Grundstudiumsklausur bringt nur 0,008, also fast 19-mal weniger.</p>`;
+  const wunsch={};ZIEL.forEach(([k])=>{wunsch[k]=k in fix?fix[k]:(u!=null?u:15);});
+  const av={};ZIEL.forEach(([k])=>av[k]=zielSchnitt(Ts[k],wunsch[k]));
+  const f=zielAbschluss(Ts,av);
+  const rows=ZIEL.map(([k,l])=>{const T=Ts[k];
+    const stand=T.done!==null?`<b class="num">${fmt(T.done)}</b><br><small>abgeschlossen</small>`:T.doneW?`<span class="num">${fmt(T.bisher)}</span><br><small>${T.n-T.open} von ${T.n} eingetragen</small>`:`<small>noch nichts eingetragen</small>`;
+    const ws=T.done!==null?`<span class="num">${fmt(T.done)}</span>`:`<input class="zw" id="zw-${k}" inputmode="decimal" maxlength="5" value="${fmt(wunsch[k])}" aria-label="Wunschschnitt ${l}${k in fix?", eigener Wert":""}" aria-describedby="zw-err">${k in fix?`<br><small>eigener Wert</small>`:""}`;
+    return `<tr><td><b>${l}</b></td><td>${stand}</td><td>${ws}</td><td>${T.done!==null?"erledigt":zielTodo(T,wunsch[k])}</td></tr>`;}).join("");
+  const res=ge(f,t)?`<div class="status ok">Mit diesen Wunschschnitten: Abschlussnote ${fmt(f)} (\u201e${gradeOfAvg(f).w}\u201c), Zielnote ${fmt(t)} erreicht</div>`
+    :`<div class="status warn">Mit diesen Wunschschnitten: Abschlussnote ${fmt(f)}, bis zur Zielnote ${fmt(t)} fehlen noch ${fmt(t-f)} Punkte<small>Erh\u00f6he einen Wunschschnitt oder verteile neu.</small></div>`;
+  return `${head}<h3 class="grp">Dein Plan je Studienabschnitt</h3>
+   <div class="tbl" style="margin-top:6px"><table><thead><tr><th>Abschnitt</th><th>Stand bisher</th><th>Wunschschnitt</th><th>Das ist noch zu tun</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="ferr" id="zw-err" hidden>Bitte einen Wunschschnitt von 0 bis 15 eintragen, zum Beispiel 9,5.</p>
+   ${res}
+   <div class="btns"><button class="btn soft" id="zv-gleich" type="button">Gleichm\u00e4\u00dfig auf die Zielnote verteilen</button></div>
+   <p class="note">Jeder Abschnitt z\u00e4hlt: Wer fr\u00fch gute Noten holt, hat sp\u00e4ter Luft. Die Wunschschnitte im Grund- und Hauptstudium sind nach Anzahl und Faktor der Arbeiten gewichtet, wie in der Vornote. F\u00fcr die Pr\u00fcfungsteile gelten au\u00dferdem die Mindestgrenzen (Diplomarbeit mindestens 04, schriftlich zwei Arbeiten mindestens 04, m\u00fcndlich keine Fachgruppe mit 00).</p>`;
 }
 function overview(){
   return `<section class="card"><div class="eyebrow">Studienaufbau (\u00a7\u00a7 7, 13, 20 ff.)</div><h2>Welche Arbeiten wann geschrieben werden</h2>

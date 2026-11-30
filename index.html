@@ -27,7 +27,7 @@
   --accent:#173a72; --accent-2:#2c5ca8; --accent-soft:#dfe7f3; --band:#173a72; --band-fg:#ffffff; --band-muted:#b7c6de;
   --signal:#f3c33b; --scale-fg:#ffffff;
   --good:#1b6e45; --good-soft:#dcefe3; --warn:#8a5a00; --warn-soft:#f8ebcd; --bad:#a8302a; --bad-soft:#f6dedb;
-  --g1:#1b6e45; --g2:#4b8a33; --g3:#8f8516; --g4:#b26f00; --g5:#c2502c; --g6:#9b2020;
+  --g1:#1b6e45; --g2:#3d7a29; --g3:#75700c; --g4:#975e00; --g5:#b54826; --g6:#9b2020;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"Barlow",system-ui,sans-serif;
@@ -37,6 +37,14 @@
   --accent:#8db6ee; --accent-2:#8db6ee; --accent-soft:#1b2f4d; --band:#10264a; --band-fg:#ffffff; --band-muted:#9fb3d3;
   --good:#5cc98e; --good-soft:#153324; --warn:#e8b14f; --warn-soft:#382a0f; --bad:#f0857e; --bad-soft:#3b1a18;
   --g1:#5cc98e; --g2:#8ccf72; --g3:#d3cf5a; --g4:#e8b14f; --g5:#ee8a62; --g6:#f0857e; --scale-fg:#0e141c; color-scheme:dark}}
+/* Dunkel per Schalter erzwungen (gleiche Werte wie oben) */
+:root[data-theme="dark"]{
+  --bg:#0e141c; --surface:#151d28; --surface2:#1c2633; --fg:#e5ebf2; --muted:#9aa7b7; --line:#2d3b4c; --line2:#223040;
+  --accent:#8db6ee; --accent-2:#8db6ee; --accent-soft:#1b2f4d; --band:#10264a; --band-fg:#ffffff; --band-muted:#9fb3d3;
+  --good:#5cc98e; --good-soft:#153324; --warn:#e8b14f; --warn-soft:#382a0f; --bad:#f0857e; --bad-soft:#3b1a18;
+  --g1:#5cc98e; --g2:#8ccf72; --g3:#d3cf5a; --g4:#e8b14f; --g5:#ee8a62; --g6:#f0857e; --scale-fg:#0e141c; color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16.5px;line-height:1.5;font-variant-numeric:tabular-nums lining-nums}
@@ -70,13 +78,14 @@ header.top p{margin:6px 0 0;color:var(--muted);max-width:62ch}
   .board{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 12px 10px}
   .tile.main{grid-column:1 / -1;order:-1;border-left:0;padding-left:0;border-bottom:1px solid rgba(255,255,255,.25);padding-bottom:6px;margin-bottom:4px;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:12px}
   .tile.main .eyebrow{flex-basis:100%}
-  .tile.main .v{font-size:2.4rem}
-  .tile .v{font-size:1.4rem}
+  .tile.main .v{font-size:2.1rem}
+  .tile .v{font-size:1.25rem}
+  .tile:not(.main) .s{display:none}
 }
 
 /* Karteireiter */
 .tabs{display:flex;gap:2px;overflow-x:auto;margin:22px 0 0;padding:0 4px;border-bottom:1px solid var(--line);scrollbar-width:thin}
-.tabs button{font:600 1.05rem var(--display);letter-spacing:.01em;background:transparent;border:1px solid transparent;border-bottom:0;border-radius:5px 5px 0 0;color:var(--muted);padding:9px 14px 8px;cursor:pointer;white-space:nowrap;margin-bottom:-1px}
+.tabs button{font:600 1.05rem var(--display);letter-spacing:.01em;background:transparent;border:1px solid transparent;border-bottom:0;border-radius:5px 5px 0 0;color:var(--muted);padding:9px 14px 8px;min-height:44px;cursor:pointer;white-space:nowrap;margin-bottom:-1px}
 .tabs button:hover{color:var(--fg);background:var(--surface2)}
 .tabs button[aria-selected="true"]{color:var(--accent);background:var(--surface);border-color:var(--line);box-shadow:inset 0 3px 0 var(--accent)}
 .panel{padding-top:22px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
@@ -94,16 +103,18 @@ header.top p{margin:6px 0 0;color:var(--muted);max-width:62ch}
 .row .lbl{min-width:0}
 .row .lbl b{font-weight:600;display:block}
 .row .lbl small{color:var(--muted);font-size:.86rem}
-.row input{width:3.4rem;height:2.5rem;font:600 1.4rem/1 var(--display);font-variant-numeric:tabular-nums;color:var(--fg);
+.row input{width:3.4rem;height:2.75rem;font:600 1.4rem/1 var(--display);font-variant-numeric:tabular-nums;color:var(--fg);
   padding:0 0 0 .52rem;letter-spacing:.98rem;text-align:left;border:1.5px solid var(--accent);border-radius:2px;
   background:linear-gradient(90deg,transparent calc(50% - .5px),var(--accent) calc(50% - .5px),var(--accent) calc(50% + .5px),transparent calc(50% + .5px)) var(--surface2);caret-color:var(--accent-2)}
-.row input::placeholder{color:var(--line);opacity:1}
+.row input::placeholder{color:var(--muted);opacity:1}
+.ferr{grid-column:1 / -1;color:var(--bad);font-size:.88rem;font-weight:600;margin-top:-4px}
+.grp{margin-top:16px}
 .row input:focus{background-color:var(--surface)}
 .row input.err{border-color:var(--bad);background-color:var(--bad-soft)}
 .chip{font-size:.9rem;font-weight:600;color:var(--muted);padding-left:10px;border-left:4px solid var(--line2);line-height:1.6}
 .chip[data-g="1"]{color:var(--g1);border-color:var(--g1)} .chip[data-g="2"]{color:var(--g2);border-color:var(--g2)} .chip[data-g="3"]{color:var(--g3);border-color:var(--g3)}
 .chip[data-g="4"]{color:var(--g4);border-color:var(--g4)} .chip[data-g="5"]{color:var(--g5);border-color:var(--g5)} .chip[data-g="6"]{color:var(--g6);border-color:var(--g6)}
-.opt{font-size:.78rem;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 5px;margin-left:6px;font-weight:600}
+.opt{font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 5px;margin-left:6px;font-weight:600}
 
 /* Abschnittsergebnis */
 .result{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;margin-top:16px;padding-top:14px;border-top:2px solid var(--fg)}
@@ -119,10 +130,10 @@ header.top p{margin:6px 0 0;color:var(--muted);max-width:62ch}
 /* Punkteleiste 0 bis 15 mit Strich je Punkt */
 .scale{position:relative;height:24px;margin-top:10px;border-radius:2px;overflow:visible;display:flex}
 .scale::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/15 - 1px),rgba(255,255,255,.6) calc(100%/15 - 1px) calc(100%/15))}
-.scale span{display:flex;align-items:center;justify-content:center;font-size:.74rem;font-weight:700;color:var(--scale-fg);min-width:0;overflow:hidden}
+.scale span{display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;color:var(--scale-fg);min-width:0;overflow:hidden}
 .marker{position:absolute;top:-6px;bottom:-6px;width:4px;background:var(--fg);border-radius:1px;transform:translateX(-1px);transition:left .25s;z-index:1;box-shadow:0 0 0 2px var(--surface)}
 @media (prefers-reduced-motion:reduce){.marker{transition:none}}
-.scale-axis{display:flex;justify-content:space-between;font:500 .76rem var(--body);color:var(--muted);margin-top:4px}
+.scale-axis{display:flex;justify-content:space-between;font:500 .8rem var(--body);color:var(--muted);margin-top:4px}
 
 /* Tabellen */
 .tbl{overflow-x:auto}
@@ -136,7 +147,7 @@ tr.hl td{background:var(--accent-soft)}
 .weights label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.92rem}
 .weights input,.target input{font:500 1rem var(--body);padding:7px 9px;border:0;border-bottom:1.5px solid var(--accent);border-radius:2px 2px 0 0;background:var(--surface2);color:var(--fg);width:100%}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.btn{font:600 .95rem var(--body);padding:8px 15px;border-radius:3px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.btn{font:600 .95rem var(--body);padding:8px 15px;min-height:44px;border-radius:3px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
 .btn:hover{border-color:var(--fg)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
 .btn.soft{background:var(--accent-soft);border-color:var(--accent-soft);color:var(--accent)}
@@ -148,7 +159,8 @@ tr.hl td{background:var(--accent-soft)}
 .flag.ok{background:var(--good-soft);color:var(--good)}
 .banner{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:var(--warn-soft);border-left:5px solid var(--warn);border-radius:3px;padding:8px 12px;margin-top:12px;font-size:.94rem}
 .target{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
-.target input{width:5.5rem;text-align:center;font-weight:600}
+.target input{width:5.5rem;text-align:center;font-weight:600;min-height:44px}
+.target input.err{border-bottom-color:var(--bad);background:var(--bad-soft)}
 ul.plain{margin:6px 0 0;padding-left:18px}
 ul.plain li{margin:3px 0}
 .split{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px}
@@ -158,6 +170,36 @@ ul.plain li{margin:3px 0}
   .row .chip{grid-column:1 / -1;justify-self:start}
   .card{padding:20px 14px 16px}
 }
+
+/* Hilfe, Knopfleiste und Datenschutzleiste */
+.help{margin-top:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.help details{border-top:1px solid var(--line2)}
+.help > details:first-child{border-top:0}
+.help summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 2px}
+.help summary::-webkit-details-marker{display:none}
+.help .help-title{font:700 1.15rem var(--display);color:var(--fg);margin:0}
+.help > details > summary::after{content:"+";font:600 1.4rem/1 var(--body);color:var(--accent)}
+.help > details[open] > summary::after{content:"\2212"}
+.help > details[open]{padding-bottom:12px}
+.help ol{margin:2px 0 0;padding-left:22px;max-width:70ch}
+.help li{margin:4px 0}
+.help p{margin:8px 0 2px;color:var(--muted);font-size:.95rem;max-width:70ch}
+.help p.help-h{color:var(--fg);font-weight:600;margin-top:14px}
+.help .where{margin-top:10px;border:1px solid var(--line2);border-radius:3px;padding:0 10px}
+.help .where summary{font-weight:600;font-size:.95rem;color:var(--accent);padding:8px 0}
+.help ul{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:.9rem}
+.help code{font:500 .82rem ui-monospace,Consolas,monospace;background:var(--surface2);padding:1px 4px;border-radius:3px;word-break:break-all;color:var(--fg)}
+.privacy{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:3px}
+.pswitch{display:flex;gap:9px;align-items:center;font-weight:600;cursor:pointer;min-height:44px}
+.pswitch input{width:20px;height:20px;accent-color:var(--accent)}
+.pstate{font-size:.88rem;border-radius:3px;padding:3px 8px}
+.pstate.off{background:var(--warn-soft);color:var(--warn)} .pstate.on{background:var(--good-soft);color:var(--good)}
+.pmsg{font-size:.9rem;color:var(--good);flex-basis:100%}
+.pmsg:empty{display:none}
+.privacy .btn{margin-left:auto}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.toolbar .hint{font-size:.92rem;font-weight:600;color:var(--warn);background:var(--warn-soft);border-radius:3px;padding:6px 10px}
+#theme{margin-left:auto}
 </style>
 
 </head><body>
@@ -168,26 +210,26 @@ ul.plain li{margin:3px 0}
     <p>Trag je Arbeit die Punkte von 00 bis 15 ein. Jeder Abschnitt zeigt Durchschnitt und Studienziel, oben im Band steht die Abschlussnote.</p>
   </header>
 
-  <div class="board" aria-live="polite">
+  <div class="board">
     <div class="tile"><span class="eyebrow">Grundstudium</span><span class="v" id="b-gs">--</span><span class="s" id="b-gs-s"></span></div>
     <div class="tile"><span class="eyebrow">Vornote</span><span class="v" id="b-vn">--</span><span class="s" id="b-vn-s"></span></div>
     <div class="tile"><span class="eyebrow">Laufbahnpr&#252;fung</span><span class="v" id="b-lp">--</span><span class="s" id="b-lp-s"></span></div>
     <div class="tile main"><span class="eyebrow">Abschlussnote</span><span class="v" id="b-ab">--</span><span class="s" id="b-ab-s"></span></div>
   </div>
+  <span class="sr-only" id="sr-ab" role="status" aria-atomic="true"></span>
 
   <section class="help" aria-label="Hinweise zur Bearbeitung">
     <details class="howto" id="help">
       <summary class="help-title">So funktioniert der Rechner</summary>
       <ol>
-        <li>In den Reitern den Studienabschnitt w&#228;hlen, dann</li>
-      <li>F&#252;r jede Arbeit die Punkte von 00 bis 15 eintragen. Leere Felder z&#228;hlen nicht mit.</li>
-      <li>Man sieht sofort Durchschnitt, Notenstufe und ob das Studienziel erreicht ist.</li>
+        <li>In den Reitern den Studienabschnitt w&#228;hlen und f&#252;r jede Arbeit die Punkte von 00 bis 15 eintragen. Leere Felder z&#228;hlen nicht mit.</li>
+        <li>Man sieht sofort Durchschnitt, Notenstufe und ob das Studienziel erreicht ist.</li>
       <li>Im Reiter &#8222;Abschlussnote&#8220; siehst du Vornote, Gesamtergebnis und im Zielrechner, wie viele Punkte dir noch fehlen. Dort kannst du alles als PDF oder Word speichern.</li>
       <li>Der Reiter &#8222;&#220;bersicht&#8220; erkl&#228;rt dir den Studienaufbau, die Notengrenzen und die Regeln der APO.</li>
     </ol>
     </details>
     <details class="hints" id="hints">
-      <summary class="help-title">Hinweise zur Bearbeitung:</summary>
+      <summary class="help-title">Hinweise zur Bearbeitung</summary>
       <p>Beim ersten &#214;ffnen sind Beispielwerte eingetragen. Mit Klick auf den Button &#8222;Beispielwerte entfernen&#8220; werden diese entfernt und du startest leer.</p>
       <p class="help-h">Beachte:</p>
       <p>Dieser Notenrechner ist ein GitHub-Projekt des Dozenten J&#252;rgen Paulus und keine offizielle App der FHSV. Daher kann keine Gew&#228;hr f&#252;r die Richtigkeit der Berechnung gegeben werden.</p>
@@ -226,6 +268,7 @@ ul.plain li{margin:3px 0}
     <button class="btn" id="demo-load" type="button">Beispielwerte laden</button>
     <button class="btn danger" id="clear1" type="button">Alle Noten l&#246;schen</button>
     <button class="btn danger" id="clear2" type="button" hidden>Wirklich alle l&#246;schen?</button>
+    <button class="btn" id="theme" type="button">Darstellung: wie System</button>
   </div>
   <div class="privacy">
     <label class="pswitch"><input type="checkbox" id="persist"> Eingaben auf diesem Ger&#228;t speichern</label>
@@ -234,34 +277,6 @@ ul.plain li{margin:3px 0}
     <button class="btn danger" id="wipe2" type="button" hidden>Ja, alles vom Ger&#228;t l&#246;schen</button>
     <span id="persist-msg" class="pmsg" aria-live="polite"></span>
   </div>
-  <style>
-    .help{margin-top:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-    .help details{border-top:1px solid var(--line2)}
-    .help > details:first-child{border-top:0}
-    .help summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 2px}
-    .help summary::-webkit-details-marker{display:none}
-    .help .help-title{font:700 1.15rem var(--display);color:var(--fg);margin:0}
-    .help > details > summary::after{content:"+";font:600 1.4rem/1 var(--body);color:var(--accent)}
-    .help > details[open] > summary::after{content:"\2212"}
-    .help > details[open]{padding-bottom:12px}
-    .help ol{margin:2px 0 0;padding-left:22px;max-width:70ch}
-    .help li{margin:4px 0}
-    .help p{margin:8px 0 2px;color:var(--muted);font-size:.95rem;max-width:70ch}
-    .help p.help-h{color:var(--fg);font-weight:600;margin-top:14px}
-    .help .where{margin-top:10px;border:1px solid var(--line2);border-radius:3px;padding:0 10px}
-    .help .where summary{font-weight:600;font-size:.95rem;color:var(--accent);padding:8px 0}
-    .help ul{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:.9rem}
-    .help code{font:500 .82rem ui-monospace,Consolas,monospace;background:var(--surface2);padding:1px 4px;border-radius:3px;word-break:break-all;color:var(--fg)}
-    .privacy{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:3px}
-    .pswitch{display:flex;gap:9px;align-items:center;font-weight:600;cursor:pointer}
-    .pswitch input{width:20px;height:20px;accent-color:var(--accent)}
-    .pstate{font-size:.88rem;border-radius:3px;padding:3px 8px}
-    .pstate.off{background:var(--warn-soft);color:var(--warn)} .pstate.on{background:var(--good-soft);color:var(--good)}
-    .pmsg{font-size:.9rem;color:var(--good);flex-basis:100%}
-    .privacy .btn{margin-left:auto}
-    .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
-    .toolbar .hint{font-size:.92rem;font-weight:600;color:var(--warn);background:var(--warn-soft);border-radius:3px;padding:6px 10px}
-  </style>
 
   <nav class="tabs" role="tablist" id="tabs"></nav>
   <main id="panels"></main>

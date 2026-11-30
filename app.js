@@ -76,6 +76,7 @@ function loadState(raw){
   if(d.v&&typeof d.v==="object"&&!Array.isArray(d.v)) for(const k of Object.keys(d.v)){const n=d.v[k];if(ids.has(k)&&Number.isInteger(n)&&n>=0&&n<=15)o.v[k]=n;}
   o.demo=d.demo===true; if(d.tab==="ng")o.tab="ov"; else if(TABKEYS.includes(d.tab))o.tab=d.tab;
   const t=Number(d.target); if(Number.isFinite(t)&&t>=0&&t<=15)o.target=t;
+  if(d.theme==="light"||d.theme==="dark")o.theme=d.theme;
   o.name=cleanText(d.name); o.jg=cleanText(d.jg); if(typeof d.helpOpen==="boolean")o.helpOpen=d.helpOpen; if(typeof d.hintsOpen==="boolean")o.hintsOpen=d.hintsOpen;
   return o;
 }
@@ -164,7 +165,7 @@ function evalAll(){
 }
 
 /* ===== Darstellung ===== */
-const TABS=[["gs","Grundstudium"],["hs1","HS I"],["hs2","HS II"],["lp","Laufbahnpr\u00fcfung"],["ab","Abschlussnote"],["ov","\u00dcbersicht"]];
+const TABS=[["gs","Grundstudium"],["hs1","Hauptstudium I"],["hs2","Hauptstudium II"],["lp","Laufbahnpr\u00fcfung"],["ab","Abschlussnote"],["ov","\u00dcbersicht"]];
 function scaleHTML(id){
   const segs=[[0,0.5,"var(--g6)",""],[0.5,3.5,"var(--g5)","5"],[3.5,6.5,"var(--g4)","4"],[6.5,9.5,"var(--g3)","3"],[9.5,12.5,"var(--g2)","2"],[12.5,15,"var(--g1)","1"]];
   return `<div class="scale">${segs.map(s=>`<span style="flex:${s[1]-s[0]};background:${s[2]}">${s[3]}</span>`).join("")}<div class="marker" id="${id}" style="left:-10px"></div></div><div class="scale-axis num"><span>0</span><span>3,5</span><span>6,5</span><span>9,5</span><span>12,5</span><span>15</span></div>`;
@@ -172,29 +173,36 @@ function scaleHTML(id){
 function sectionPanel(sec){
   const d=SECTIONS[sec];
   return `<section class="card"><h2>${d.title}</h2><p class="intro">${d.intro}</p>
-  ${d.groups.map(g=>`<h3 style="margin-top:16px">${g.name}</h3><div class="rows">${g.items.map(i=>`
+  ${d.groups.map(g=>`<h3 class="grp">${g.name}</h3><div class="rows">${g.items.map(i=>`
     <div class="row"><div class="lbl"><b>${i.l}</b><small>${i.s}</small></div>
-    <input id="in-${i.id}" data-id="${i.id}" inputmode="numeric" maxlength="2" placeholder="--" aria-label="${i.l} Punkte">
-    <span class="chip" id="ch-${i.id}">offen</span></div>`).join("")}</div>`).join("")}
+    <input id="in-${i.id}" data-id="${i.id}" inputmode="numeric" maxlength="2" placeholder="--" aria-label="${i.l} Punkte" aria-describedby="er-${i.id}">
+    <span class="chip" id="ch-${i.id}">offen</span>
+    <small class="ferr" id="er-${i.id}" hidden>Bitte nur ganze Punkte von 00 bis 15 eintragen. Bis dahin zählt dieses Feld nicht mit.</small></div>`).join("")}</div>`).join("")}
   <div id="res-${sec}"></div></section>`;
 }
 function build(){
-  document.getElementById("tabs").innerHTML=TABS.map(([k,l])=>`<button role="tab" id="t-${k}" aria-selected="${S.tab===k}" data-t="${k}" type="button">${l}</button>`).join("");
-  document.getElementById("panels").innerHTML=
-   `<div class="panel" data-p="gs">${sectionPanel("gs")}</div>
-    <div class="panel" data-p="hs1">${sectionPanel("hs1")}</div>
-    <div class="panel" data-p="hs2">${sectionPanel("hs2")}</div>
-    <div class="panel" data-p="lp">${sectionPanel("lp")}</div>
-    <div class="panel" data-p="ab" id="p-ab"></div>
-    <div class="panel" data-p="ov">${overview()}</div>`;
-  document.querySelectorAll(".row input").forEach(inp=>{const v=val(inp.dataset.id);inp.value=v===null?"":fmtP(v);inp.addEventListener("input",onInput);});
-  document.getElementById("tabs").onclick=e=>{const b=e.target.closest("button");if(b){S.tab=b.dataset.t;save();showTab();}};
-  document.getElementById("demo-clear").onclick=()=>{S.v={};S.demo=false;save();build();};
-  document.getElementById("demo-load").onclick=()=>{S.v={...DEMO};S.demo=true;save();build();};
+  document.getElementById("tabs").innerHTML=TABS.map(([k,l])=>`<button role="tab" id="t-${k}" aria-controls="p-${k}" aria-selected="${S.tab===k}" tabindex="${S.tab===k?0:-1}" data-t="${k}" type="button">${l}</button>`).join("");
+  const pan=(k,inner)=>`<div class="panel" role="tabpanel" tabindex="0" id="p-${k}" aria-labelledby="t-${k}" data-p="${k}">${inner}</div>`;
+  document.getElementById("panels").innerHTML=pan("gs",sectionPanel("gs"))+pan("hs1",sectionPanel("hs1"))+pan("hs2",sectionPanel("hs2"))+pan("lp",sectionPanel("lp"))+pan("ab","")+pan("ov",overview());
+  document.querySelectorAll(".row input").forEach(inp=>{const v=val(inp.dataset.id);inp.value=v===null?"":fmtP(v);inp.addEventListener("input",onInput);inp.addEventListener("change",onCommit);});
+  const tabs=document.getElementById("tabs");
+  tabs.onclick=e=>{const b=e.target.closest("button");if(b){S.tab=b.dataset.t;save();showTab();}};
+  /* Pfeiltasten, Pos1 und Ende wechseln den Reiter (Muster "Tabs" der WAI-ARIA) */
+  tabs.onkeydown=e=>{
+    const keys=TABS.map(t=>t[0]),i=keys.indexOf(S.tab);let n=null;
+    if(e.key==="ArrowRight")n=(i+1)%keys.length;else if(e.key==="ArrowLeft")n=(i-1+keys.length)%keys.length;
+    else if(e.key==="Home")n=0;else if(e.key==="End")n=keys.length-1;
+    if(n===null)return;e.preventDefault();S.tab=keys[n];save();showTab();document.getElementById("t-"+S.tab).focus();};
+  const dc=document.getElementById("demo-clear"),dl=document.getElementById("demo-load");
+  dc.onclick=()=>{S.v={};S.demo=false;save();build();dl.focus();};
+  dl.onclick=()=>{S.v={...DEMO};S.demo=true;save();build();dc.focus();};
   const c1=document.getElementById("clear1"),c2=document.getElementById("clear2");
   c1.hidden=false;c2.hidden=true;
-  c1.onclick=()=>{c1.hidden=true;c2.hidden=false;setTimeout(()=>{c1.hidden=false;c2.hidden=true;},5000);};
-  c2.onclick=()=>{S.v={};S.demo=false;save();build();};
+  c1.onclick=()=>{c1.hidden=true;c2.hidden=false;c2.focus();setTimeout(()=>{if(c2.hidden)return;const f=document.activeElement===c2;c1.hidden=false;c2.hidden=true;if(f)c1.focus();},5000);};
+  c2.onclick=()=>{S.v={};S.demo=false;save();build();c1.focus();};
+  const th=document.getElementById("theme");
+  th.onclick=()=>{S.theme=S.theme==="light"?"dark":S.theme==="dark"?undefined:"light";if(!S.theme)delete S.theme;save();applyTheme();};
+  applyTheme();
   const help=document.getElementById("help");
   help.open=false;
   help.ontoggle=()=>{S.helpOpen=help.open;save();};
@@ -205,8 +213,8 @@ function build(){
   const cb=document.getElementById("persist");cb.onchange=()=>{setPersist(cb.checked);document.getElementById("persist-msg").textContent="";};
   const w1=document.getElementById("wipe1"),w2=document.getElementById("wipe2");
   w1.hidden=false;w2.hidden=true;
-  w1.onclick=()=>{w1.hidden=true;w2.hidden=false;setTimeout(()=>{w1.hidden=false;w2.hidden=true;},6000);};
-  w2.onclick=()=>{wipeDevice();};
+  w1.onclick=()=>{w1.hidden=true;w2.hidden=false;w2.focus();setTimeout(()=>{if(w2.hidden)return;const f=document.activeElement===w2;w1.hidden=false;w2.hidden=true;if(f)w1.focus();},6000);};
+  w2.onclick=async()=>{await wipeDevice();w1.focus();};
   const o=location.origin&&location.origin!=="null"?location.origin:"(lokale Datei)";
   document.querySelectorAll(".js-origin").forEach(e=>e.textContent=o);
   document.querySelectorAll(".js-ff").forEach(e=>e.textContent=o.replace("://","+++").replace(/:(\d+)$/,"+$1"));
@@ -214,15 +222,31 @@ function build(){
   showTab();update();
 }
 function showTab(){
-  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===S.tab));
+  document.querySelectorAll(".tabs button").forEach(b=>{const on=b.dataset.t===S.tab;b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;});
   document.querySelectorAll(".panel").forEach(p=>p.hidden=p.dataset.p!==S.tab);
 }
+/* Darstellung: ohne Wahl wie das System, sonst hell oder dunkel erzwungen */
+function applyTheme(){
+  const t=S.theme==="light"||S.theme==="dark"?S.theme:null,root=document.documentElement;
+  if(t)root.dataset.theme=t;else delete root.dataset.theme;
+  const b=document.getElementById("theme");if(b)b.textContent="Darstellung: "+(t==="light"?"hell":t==="dark"?"dunkel":"wie System");
+}
+/* Ungueltige Eingabe: Meldung am Feld, und das Feld zaehlt nicht mit (kein Weiterrechnen mit dem alten Wert) */
+function setFieldError(inp,on){
+  inp.classList.toggle("err",on);if(on)inp.setAttribute("aria-invalid","true");else inp.removeAttribute("aria-invalid");
+  const m=document.getElementById("er-"+inp.dataset.id);if(m)m.hidden=!on;
+}
 function onInput(e){
-  const inp=e.target,raw=inp.value.trim();
-  if(raw===""){delete S.v[inp.dataset.id];inp.classList.remove("err");}
-  else{const n=Number(raw);if(Number.isInteger(n)&&n>=0&&n<=15){S.v[inp.dataset.id]=n;inp.classList.remove("err");}else{inp.classList.add("err");return;}}
+  const inp=e.target,raw=inp.value.trim(),n=Number(raw);
+  if(raw===""){delete S.v[inp.dataset.id];setFieldError(inp,false);}
+  else if(/^\d{1,2}$/.test(raw)&&n<=15){S.v[inp.dataset.id]=n;setFieldError(inp,false);}
+  else{delete S.v[inp.dataset.id];setFieldError(inp,true);}
   S.demo=false;save();update();
 }
+/* Beim Verlassen des Feldes einstellige Werte als Kammfeld zeigen: 9 wird 09 */
+function onCommit(e){const inp=e.target,v=val(inp.dataset.id);if(v!==null&&!inp.classList.contains("err"))inp.value=fmtP(v);}
+let announceTimer=null,lastAnnounce="";
+function announce(txt){if(!lastAnnounce){lastAnnounce=txt;return;}clearTimeout(announceTimer);announceTimer=setTimeout(()=>{if(txt===lastAnnounce)return;lastAnnounce=txt;const el=document.getElementById("sr-ab");if(el)el.textContent=txt;},900);}
 function statusHTML(r){return `<div class="status ${r.st}">${r.msg}${r.sub?`<small>${r.sub}</small>`:""}</div>`;}
 function nextStep(a){
   if(a==null) return "";
@@ -254,7 +278,11 @@ function update(){
      <div><div class="eyebrow">M\u00fcndlich (\u00d8 2)</div><div class="avg">${fmt(lp.mp)}</div><small>${lp.mp!=null?gradeOfAvg(lp.mp).w+ok(lp.mpOk):lp.mf.length?"\u00d8 bisher "+fmt(mean(lp.mf)):""}</small></div>
    </div>${statusHTML(lp)}`;
   placeMarker("mk-gs",R.gs.avg);placeMarker("mk-hs1",R.h1.avg);placeMarker("mk-hs2",R.h2.avg);
+  /* Der Reiter Abschlussnote wird neu gezeichnet: Fokus vorher merken und danach wiederherstellen */
+  const ae=document.activeElement,inAB=ae&&ae.closest&&ae.closest("#p-ab");
+  const fsel=inAB?(ae.id?"#"+ae.id:ae.dataset.tg?`[data-tg="${ae.dataset.tg}"]`:null):null;
   renderAB(R);
+  if(fsel){const el=document.querySelector(fsel);if(el)el.focus();}
   const set=(id,a,s)=>{document.getElementById(id).textContent=fmt(a);document.getElementById(id+"-s").textContent=s;};
   set("b-gs",R.gs.avg,R.gs.avg!=null?gradeOfAvg(R.gs.avg).w:"");
   set("b-vn",R.V.vn,R.V.vn!=null?(R.V.n<19?`vorl\u00e4ufig \u00b7 ${R.V.n} von 19`:gradeOfAvg(R.V.vn).w):"");
@@ -263,6 +291,7 @@ function update(){
   set("b-lp",lpAvg,lpAvg!=null?(R.failed?"nicht bestanden":lpp.length<3?"vorl\u00e4ufig, gewichtet":gradeOfAvg(lpAvg).w):"");
   const ab=R.final!=null?R.final:R.part;
   set("b-ab",R.failed?null:ab,R.failed?"kein Gesamtergebnis":ab!=null?(R.final!=null?(ge(R.final,3.5)?gradeOfAvg(ab).w:"nicht bestanden"):"Hochrechnung \u00b7 "+gradeOfAvg(ab).w):"");
+  announce("Abschlussnote "+document.getElementById("b-ab").textContent+(document.getElementById("b-ab-s").textContent?", "+document.getElementById("b-ab-s").textContent:""));
 }
 function renderAB(R){
   const L={vn:"Vornote",da:"Diplomarbeit",sp:"Schriftliche Pr\u00fcfung",mp:"M\u00fcndliche Pr\u00fcfung"};
@@ -290,8 +319,9 @@ function renderAB(R){
    <tr class="hl"><td><b>Summe</b></td><td class="r num">19</td><td></td><td class="r num"><b>25</b></td></tr></tbody></table></div>
    <p class="note"><span class="flag ok">Pr\u00fcfungsamt</span> In der Vornote z\u00e4hlen die Aufsichtsarbeiten HS I zweifach und HS II dreifach, die weiteren Leistungsnachweise einfach (Auskunft Pr\u00fcfungsamt, Oktober 2026).</p></section>
   <section class="card"><div class="eyebrow">Zielrechner</div><h3>Was brauche ich noch?</h3>
-   <div class="target"><label for="tgt">Zielnote (Punkte)</label><input id="tgt" inputmode="decimal" value="${esc(String(S.target).replace(".",","))}" maxlength="5">
+   <div class="target"><label for="tgt">Zielnote (Punkte)</label><input id="tgt" inputmode="decimal" value="${esc(String(S.target).replace(".",","))}" maxlength="5" aria-describedby="tgt-err">
    <button class="btn" type="button" data-tg="12.5">sehr gut</button><button class="btn" type="button" data-tg="9.5">gut</button><button class="btn" type="button" data-tg="6.5">befriedigend</button><button class="btn" type="button" data-tg="3.5">bestanden</button></div>
+   <p class="ferr" id="tgt-err" hidden>Bitte eine Zielnote von 0 bis 15 eintragen, zum Beispiel 9,5. Gerechnet wird weiter mit ${esc(String(S.target).replace(".",","))}.</p>
    ${need}</section>
   ${EXPORT_OK?`<section class="card" id="exp"><div class="eyebrow">Speichern</div><h3>Noten\u00fcbersicht als Dokument</h3>
    <p class="note">Erstellt ein formatiertes Dokument mit allen eingetragenen Noten, Durchschnitten, Studienzielen und der Abschlussnote. Am Handy \u00f6ffnet sich das Teilen-Men\u00fc, dort \u201eIn Dateien sichern\u201c w\u00e4hlen.</p>
@@ -308,7 +338,9 @@ function renderAB(R){
     document.getElementById("ex-doc").onclick=()=>{S.name=cleanText(nm.value.trim());S.jg=cleanText(jg.value.trim());save();exportDOCX();};
   }
   const tg=document.getElementById("tgt");
-  tg.onchange=()=>{const n=Number(tg.value.replace(",","."));if(!isNaN(n)&&n>=0&&n<=15){S.target=n;save();update();}};
+  tg.onchange=()=>{const raw=tg.value.trim().replace(",","."),n=Number(raw),te=document.getElementById("tgt-err");
+    if(raw!==""&&Number.isFinite(n)&&n>=0&&n<=15){S.target=n;save();update();}
+    else{tg.classList.add("err");tg.setAttribute("aria-invalid","true");te.hidden=false;}};
   document.querySelectorAll("[data-tg]").forEach(b=>b.onclick=()=>{S.target=Number(b.dataset.tg);save();update();});
 }
 /* ===== Zielrechner: offene Felder durchspielen ===== */

@@ -1,5 +1,5 @@
 /* Offline-Cache nur fuer eigene Dateien dieser App */
-const PREFIX="notenrechner-",CACHE=PREFIX+"v20";
+const PREFIX="notenrechner-",CACHE=PREFIX+"v21";
 const SHELL=["./","index.html","app.js","manifest.webmanifest","fonts/fonts.css",
  "fonts/barlow-latin-400-normal.woff2","fonts/barlow-latin-500-normal.woff2","fonts/barlow-latin-600-normal.woff2","fonts/barlow-latin-700-normal.woff2",
  "fonts/barlow-condensed-latin-600-normal.woff2","fonts/barlow-condensed-latin-700-normal.woff2","fonts/barlow-condensed-latin-800-normal.woff2",

@@ -1,0 +1,12 @@
+# GitHub Dependabot: prueft einmal im Monat, ob es fuer die Bibliotheken
+# in package.json (jspdf, docx) neuere Versionen gibt, und schlaegt sie
+# als Pull Request vor.
+# Wichtig: Der Vorschlag aendert nur die Versionsnummer in package.json.
+# Die eigentliche Datei in vendor/ muss von Hand ausgetauscht werden.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 2
